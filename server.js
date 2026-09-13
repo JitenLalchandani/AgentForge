@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: "*" }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "frontend")));
+app.get("/", (req, res) => { res.sendFile(path.join(__dirname, "frontend", "index.html")); });
 app.post("/run", async (req, res) => {
   const { goal } = req.body;
   if (!goal) return res.status(400).json({ error: "No goal" });
