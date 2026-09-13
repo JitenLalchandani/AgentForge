@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AgentForge</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[data-theme="dark"]{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--green:#3fb950;--red:#f85149}
+[data-theme="light"]{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--accent:#0969da;--green:#1a7f37;--red:#d1242f}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px;transition:background .3s,color .3s}
+.wrap{width:100%;max-width:780px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo h1{font-size:1.6rem;font-weight:700}
+.logo p{color:var(--muted);font-size:0.85rem;margin-top:4px}
+.theme-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:6px;cursor:pointer;font-size:0.85rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px}
+.label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:0.95rem;line-height:1.6;padding:12px;resize:vertical;min-height:120px;outline:none}
+textarea:focus{border-color:var(--accent)}
+.row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.btn{padding:10px 20px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:0.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-voice{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-voice.recording{background:#f85149;color:#fff;border-color:#f85149;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.status{font-size:0.82rem;color:var(--muted)}
+.status.err{color:var(--red)}
+.status.ok{color:var(--green)}
+.log{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;max-height:220px;overflow-y:auto;font-family:monospace;font-size:0.8rem;line-height:1.7}
+.line{color:var(--muted)}
+.line.s{color:var(--accent)}
+.line.e{color:var(--red)}
+.tldr{background:var(--bg);border-left:3px solid var(--green);border-radius:0 6px 6px 0;padding:14px;margin-bottom:16px;font-size:0.9rem;color:var(--text)}
+.tldr-label{font-size:0.72rem;color:var(--green);font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.confidence{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.conf-bar{flex:1;height:8px;background:var(--border);border-radius:99px;overflow:hidden}
+.conf-fill{height:100%;border-radius:99px;transition:width .5s}
+.conf-label{font-size:0.8rem;color:var(--muted);min-width:80px}
+.result{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:20px;font-size:0.9rem;line-height:1.7;white-space:pre-wrap;color:var(--text)}
+.agents-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.agent-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;font-size:0.8rem}
+.agent-title{color:var(--accent);font-weight:600;margin-bottom:8px}
+.agent-status{color:var(--muted);font-family:monospace;font-size:0.75rem}
+@media(max-width:600px){.agents-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <h1>🤖 AgentForge</h1>
+      <p>autonomous web research agent</p>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()">🌙 Dark</button>
+  </header>
+
+  <div class="card">
+    <p class="label">Research Goal</p>
+    <textarea id="goal" placeholder="Find AI hackathons open for college students in India..."></textarea>
+    <div class="row">
+      <button class="btn" id="btn" onclick="run()">🚀 Run Agent</button>
+      <button class="btn btn-voice" id="voiceBtn" onclick="toggleVoice()">🎙️ Voice</button>
+      <span class="status" id="st"></span>
+    </div>
+  </div>
+
+  <div class="card" id="ac" style="display:none">
+    <p class="label">Agent Activity</p>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="card" id="multiCard" style="display:none">
+    <p class="label">Parallel Agents</p>
+    <div class="agents-grid" id="agentsGrid"></div>
+  </div>
+
+  <div class="card" id="rc" style="display:none">
+    <p class="label">Results</p>
+    <div id="tldrBox" style="display:none">
+      <div class="tldr">
+        <div class="tldr-label">⚡ TL;DR</div>
+        <div id="tldrText"></div>
+      </div>
+    </div>
+    <div id="confBox" style="display:none" class="confidence">
+      <span class="conf-label">Confidence</span>
+      <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+      <span id="confPct" style="font-size:0.8rem;font-weight:600"></span>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+</div>
+
+<script>
+// ── Theme ─────────────────────────────────────────────────────
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark?'light':'dark');
+  document.querySelector('.theme-btn').textContent=isDark?'🌙 Dark':'☀️ Light';
+}
+
+// ── Voice Input ───────────────────────────────────────────────
+let recognition=null, isRecording=false;
+function toggleVoice(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){
+    alert('Voice not supported in this browser. Try Chrome.');return;
+  }
+  if(isRecording){recognition.stop();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();
+  recognition.continuous=false;
+  recognition.interimResults=true;
+  recognition.lang='en-US';
+  recognition.onstart=()=>{
+    isRecording=true;
+    document.getElementById('voiceBtn').className='btn btn-voice recording';
+    document.getElementById('voiceBtn').textContent='🔴 Listening...';
+  };
+  recognition.onresult=(e)=>{
+    const transcript=Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('goal').value=transcript;
+  };
+  recognition.onend=()=>{
+    isRecording=false;
+    document.getElementById('voiceBtn').className='btn btn-voice';
+    document.getElementById('voiceBtn').textContent='🎙️ Voice';
+  };
+  recognition.start();
+}
+
+// ── Logging ───────────────────────────────────────────────────
+function log(txt,cls){
+  const d=document.createElement('div');
+  d.className='line'+(cls?' '+cls:'');
+  d.textContent=txt;
+  const l=document.getElementById('log');
+  l.appendChild(d);
+  l.scrollTop=l.scrollHeight;
+}
+function status(t,c){const s=document.getElementById('st');s.textContent=t;s.className='status '+(c||'');}
+
+// ── Confidence Score ──────────────────────────────────────────
+function showConfidence(text){
+  const words=text.split(' ').length;
+  const hasSources=text.includes('http')||text.includes('www');
+  const hasNumbers=/\d/.test(text);
+  const hasStructure=text.includes('\n');
+  let score=40;
+  if(words>100) score+=15;
+  if(words>300) score+=10;
+  if(hasSources) score+=20;
+  if(hasNumbers) score+=10;
+  if(hasStructure) score+=5;
+  score=Math.min(score,95);
+  const fill=document.getElementById('confFill');
+  const pct=document.getElementById('confPct');
+  fill.style.width=score+'%';
+  fill.style.background=score>70?'#3fb950':score>40?'#d29922':'#f85149';
+  pct.textContent=score+'%';
+  pct.style.color=score>70?'#3fb950':score>40?'#d29922':'#f85149';
+  document.getElementById('confBox').style.display='flex';
+}
+
+// ── TL;DR ─────────────────────────────────────────────────────
+function showTldr(text){
+  const sentences=text.replace(/\*\*/g,'').split(/[.!?]/).filter(s=>s.trim().length>20);
+  const tldr=sentences.slice(0,2).join('. ').trim();
+  if(tldr){
+    document.getElementById('tldrText').textContent=tldr+'.';
+    document.getElementById('tldrBox').style.display='block';
+  }
+}
+
+// ── Single Agent Run ──────────────────────────────────────────
+async function fetchAgent(goal, label=''){
+  const res=await fetch('http://127.0.0.1:3000/run',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({goal})
+  });
+  if(!res.ok) throw new Error(await res.text());
+  const reader=res.body.getReader();
+  const dec=new TextDecoder();
+  let buf='', finalText='';
+  while(true){
+    const{done,value}=await reader.read();
+    if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n');
+    buf=lines.pop();
+    for(const line of lines){
+      if(!line.startsWith('data:')) continue;
+      const p=line.slice(5).trim();
+      if(p==='[DONE]') break;
+      try{
+        const{type,text}=JSON.parse(p);
+        if(type==='activity'&&label) log(`[${label}] ${text}`,'s');
+        else if(type==='activity') log(text,'');
+        if(type==='result') finalText=text;
+        if(type==='error') throw new Error(text);
+      }catch(e){}
+    }
+  }
+  return finalText;
+}
+
+// ── Multi Agent ───────────────────────────────────────────────
+async function runMultiAgent(goal){
+  const strategies=[
+    {label:'Agent A', suffix:'Focus on Indian opportunities only.'},
+    {label:'Agent B', suffix:'Focus on global/worldwide opportunities.'},
+    {label:'Agent C', suffix:'Focus on opportunities with the nearest deadlines.'},
+  ];
+
+  const grid=document.getElementById('agentsGrid');
+  grid.innerHTML='';
+  document.getElementById('multiCard').style.display='block';
+
+  const cards=strategies.map(s=>{
+    const div=document.createElement('div');
+    div.className='agent-card';
+    div.innerHTML=`<div class="agent-title">${s.label}</div><div class="agent-status" id="status-${s.label.replace(' ','')}">⏳ Waiting...</div>`;
+    grid.appendChild(div);
+    return div;
+  });
+
+  const results=await Promise.all(strategies.map(async(s,i)=>{
+    const statusEl=document.getElementById(`status-${s.label.replace(' ','')}`);
+    statusEl.textContent='🔄 Running...';
+    try{
+      const result=await fetchAgent(goal+' '+s.suffix, s.label);
+      statusEl.textContent='✅ Done';
+      return result;
+    }catch(e){
+      statusEl.textContent='❌ Failed';
+      return '';
+    }
+  }));
+
+  return results.filter(Boolean).join('\n\n---\n\n');
+}
+
+// ── Main Run ──────────────────────────────────────────────────
+async function run(){
+  const goal=document.getElementById('goal').value.trim();
+  if(!goal){status('Enter a goal first','err');return;}
+
+  document.getElementById('log').innerHTML='';
+  document.getElementById('result').textContent='';
+  document.getElementById('tldrBox').style.display='none';
+  document.getElementById('confBox').style.display='none';
+  document.getElementById('ac').style.display='block';
+  document.getElementById('rc').style.display='none';
+  document.getElementById('multiCard').style.display='none';
+  document.getElementById('btn').disabled=true;
+  status('Running...');
+
+  try{
+    log('🚀 Launching 3 parallel agents...','s');
+    const combined=await runMultiAgent(goal);
+    document.getElementById('rc').style.display='block';
+    document.getElementById('result').textContent=combined;
+    showTldr(combined);
+    showConfidence(combined);
+    status('Done ✓','ok');
+  }catch(err){
+    status('Error: '+err.message,'err');
+    log('❌ '+err.message,'e');
+  }
+  document.getElementById('btn').disabled=false;
+}
+
+document.getElementById('goal').addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter') run();
+});
+</script>
+</body>
+</html>
