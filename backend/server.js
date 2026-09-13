@@ -3,7 +3,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
@@ -199,6 +199,6 @@ app.post("/api/agent", async (req, res) => {
     }
 });
 
-app.listen(PORT, "127.0.0.1", () => {
-    console.log(`AgentForge running at http://127.0.0.1:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`AgentForge running at http://0.0.0.0:${PORT}`);
 });
