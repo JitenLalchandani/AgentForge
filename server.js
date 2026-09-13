@@ -9,7 +9,16 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "frontend")));
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "frontend", "index.html"));
+  const indexPath = path.join(__dirname, "frontend", "index.html");
+  console.log("Serving index from:", indexPath);
+  res.sendFile(indexPath, (err) => {
+    if (err) {
+      console.error("Error sending file:", err);
+      res.status(500).send("Frontend index.html missing on server at: " + indexPath);
+    }
+  });
+});
+
 });
 app.post("/run", async (req, res) => {
   const { goal } = req.body;
