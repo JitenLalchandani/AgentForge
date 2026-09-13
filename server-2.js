@@ -4,11 +4,12 @@ const path = require("path");
 const Anthropic = require("@anthropic-ai/sdk");
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 app.use(cors({ origin: "*" }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "frontend")));
+app.get("/", (req, res) => { res.sendFile(path.join(__dirname, "frontend", "index.html")); });
 
 const client = new Anthropic();
 
@@ -76,5 +77,5 @@ app.get("/{*path}", (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`✅ AgentForge running on http://127.0.0.1:${PORT}`);
+  console.log(`✅ AgentForge running on http://0.0.0.0:${PORT}`);
 });
