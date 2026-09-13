@@ -3,7 +3,7 @@ const cors = require("cors");
 const path = require("path");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: "*" }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "frontend")));
@@ -25,4 +25,4 @@ app.post("/run", async (req, res) => {
   res.write("data: [DONE]\n\n");
   res.end();
 });
-app.listen(PORT, "0.0.0.0", () => console.log(`AgentForge running on http://127.0.0.1:${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`AgentForge running on http://0.0.0.0:${PORT}`));
