@@ -1,0 +1,14 @@
+{
+  "name": "agentforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-agent web research assistant (Express API + static UI)",
+  "scripts": {
+    "postinstall": "npm install --prefix backend",
+    "start": "npm start --prefix backend",
+    "dev": "npm run dev --prefix backend"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

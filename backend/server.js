@@ -1,17 +1,24 @@
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const ANAKIN_BASE_URL = (process.env.ANAKIN_BASE_URL || "https://api.anakin.io").replace(/\/+$/, "");
+const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 
 app.use(cors());
 app.use(express.json());
 
-app.get("/", (req, res) => {
+// Serve the UI from the same origin as the API -> no hardcoded host/port in the browser
+app.use(express.static(FRONTEND_DIR));
+
+app.get("/api/health", (req, res) => {
     res.json({
         status: "online",
-        agent: "AgentForge"
+        agent: "AgentForge",
+        anakinKeyConfigured: Boolean(process.env.ANAKIN_API_KEY)
     });
 });
 
@@ -31,7 +38,7 @@ app.post("/api/agent", async (req, res) => {
 
         if (!process.env.ANAKIN_API_KEY) {
             return res.status(500).json({
-                error: "ANAKIN_API_KEY is missing from .env"
+                error: "ANAKIN_API_KEY is not set. Add it to backend/.env and restart."
             });
         }
 
@@ -41,7 +48,7 @@ app.post("/api/agent", async (req, res) => {
         console.log("==============================");
 
         const submitResponse = await fetch(
-            "https://api.anakin.io/v1/agentic-search",
+            `${ANAKIN_BASE_URL}/v1/agentic-search`,
             {
                 method: "POST",
                 headers: {
@@ -82,7 +89,7 @@ app.post("/api/agent", async (req, res) => {
             await sleep(5000);
 
             const pollResponse = await fetch(
-                `https://api.anakin.io/v1/agentic-search/${jobId}`,
+                `${ANAKIN_BASE_URL}/v1/agentic-search/${jobId}`,
                 {
                     method: "GET",
                     headers: {

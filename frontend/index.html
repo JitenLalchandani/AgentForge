@@ -174,36 +174,32 @@ function showTldr(text){
 }
 
 // ── Single Agent Run ──────────────────────────────────────────
+// Same origin as the backend (served by Express). When opened from file://, fall back to localhost:3000.
+const API_BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+
 async function fetchAgent(goal, label=''){
-  const res=await fetch('http://127.0.0.1:3000/run',{
+  const tag = label ? `[${label}] ` : '';
+  log(`${tag}Submitting research task...`, label ? 's' : '');
+
+  const res=await fetch(`${API_BASE}/api/agent`,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({goal})
+    body:JSON.stringify({task:goal})
   });
-  if(!res.ok) throw new Error(await res.text());
-  const reader=res.body.getReader();
-  const dec=new TextDecoder();
-  let buf='', finalText='';
-  while(true){
-    const{done,value}=await reader.read();
-    if(done) break;
-    buf+=dec.decode(value,{stream:true});
-    const lines=buf.split('\n');
-    buf=lines.pop();
-    for(const line of lines){
-      if(!line.startsWith('data:')) continue;
-      const p=line.slice(5).trim();
-      if(p==='[DONE]') break;
-      try{
-        const{type,text}=JSON.parse(p);
-        if(type==='activity'&&label) log(`[${label}] ${text}`,'s');
-        else if(type==='activity') log(text,'');
-        if(type==='result') finalText=text;
-        if(type==='error') throw new Error(text);
-      }catch(e){}
-    }
-  }
-  return finalText;
+
+  let data;
+  try{ data=await res.json(); }
+  catch{ throw new Error(`Server returned ${res.status} (non-JSON response)`); }
+  if(!res.ok || data.error) throw new Error(data.error || `Request failed (${res.status})`);
+
+  (data.agentSteps || []).forEach(step => log(`${tag}${step}`, label ? 's' : ''));
+
+  const sources=(data.opportunities || [])
+    .map((o,i)=>`${i+1}. ${o.title}${o.description ? ' — '+o.description : ''}${o.url ? '\n   '+o.url : ''}`)
+    .join('\n');
+
+  const header = label ? `## ${label}\n` : '';
+  return `${header}${data.summary || ''}${sources ? '\n\nSources:\n'+sources : ''}`.trim();
 }
 
 // ── Multi Agent ───────────────────────────────────────────────
@@ -226,6 +222,7 @@ async function runMultiAgent(goal){
     return div;
   });
 
+  const errors=[];
   const results=await Promise.all(strategies.map(async(s,i)=>{
     const statusEl=document.getElementById(`status-${s.label.replace(' ','')}`);
     statusEl.textContent='🔄 Running...';
@@ -235,11 +232,15 @@ async function runMultiAgent(goal){
       return result;
     }catch(e){
       statusEl.textContent='❌ Failed';
+      log(`[${s.label}] ${e.message}`,'e');
+      errors.push(e.message);
       return '';
     }
   }));
 
-  return results.filter(Boolean).join('\n\n---\n\n');
+  const ok=results.filter(Boolean);
+  if(!ok.length) throw new Error(errors[0] || 'All agents failed');
+  return ok.join('\n\n---\n\n');
 }
 
 // ── Main Run ──────────────────────────────────────────────────
